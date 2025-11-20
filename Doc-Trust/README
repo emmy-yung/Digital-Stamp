@@ -1,0 +1,247 @@
+# SecureDocChain - Digital Document Notarization System
+
+## Overview
+
+SecureDocChain is a comprehensive blockchain-based notarization platform built on the Stacks blockchain using Clarity smart contracts. It provides cryptographic proof of document existence, integrity verification, and timestamped authentication through authorized digital notaries.
+
+## Table of Contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Contract Functions](#contract-functions)
+- [Error Codes](#error-codes)
+- [Security Considerations](#security-considerations)
+
+## Features
+### Core Capabilities
+
+- **Document Notarization**: Register documents with cryptographic hash proofs on the blockchain
+- **Notary Management**: Authorize and revoke certified notaries
+- **Ownership Verification**: Track and verify document ownership
+- **Batch Verification**: Verify multiple documents simultaneously
+- **Metadata Management**: Store and update supplementary document information
+- **Document Revocation**: Revoke document certifications when necessary
+- **System Controls**: Pause/resume contract operations for maintenance or emergencies
+
+### Security Features
+
+-  Immutable document registration
+-  Timestamped notarization records
+-  Digital signature support
+-  Multi-level access controls
+-  Revocation capabilities
+-  System-wide pause mechanism
+
+## Architecture
+### Data Structures
+
+#### 1. Notarized Documents Registry
+Stores all notarized document records with the following fields:
+- `document-owner-address`: Principal who owns the document
+- `certifying-notary-address`: Notary who certified the document
+- `notarization-block-timestamp`: Block height when notarized
+- `notarization-blockchain-height`: Blockchain height at notarization
+- `document-cryptographic-signature`: Optional 65-byte signature
+- `document-supplementary-metadata`: UTF-8 metadata (max 256 chars)
+- `document-revocation-status`: Boolean revocation flag
+- `document-last-updated-timestamp`: Last modification timestamp
+
+#### 2. Authorized Notaries Registry
+Manages certified notaries:
+- `notary-authorization-status`: Active/inactive status
+- `notary-certification-timestamp`: Registration timestamp
+- `notary-authorizing-principal`: Who authorized this notary
+- `notary-total-documents-count`: Number of documents notarized
+
+#### 3. User Document Ownership Registry
+Tracks ownership relationships:
+- `ownership-verification-confirmed`: Confirmation boolean
+- `ownership-registration-timestamp`: Registration timestamp
+
+### State Variables
+
+- `global-total-notarized-documents-count`: Total documents notarized
+- `global-total-certified-notaries-count`: Total active notaries
+- `contract-system-operational-status`: System pause state
+- `contract-current-version-string`: Contract version identifier
+
+## Installation
+### Prerequisites
+
+- [Clarinet](https://github.com/hirosystems/clarinet) - Clarity development tool
+- [Stacks Wallet](https://www.hiro.so/wallet) - For mainnet deployment
+- Node.js (optional, for testing scripts)
+
+### Setup
+
+1. Clone the repository:
+```bash
+git clone https://github.com/yourusername/secure-doc-chain.git
+cd secure-doc-chain
+```
+
+2. Initialize Clarinet project:
+```bash
+clarinet new secure-doc-chain
+```
+
+3. Copy the contract:
+```bash
+cp secure-doc-chain.clar contracts/
+```
+
+4. Update `Clarinet.toml` to include the contract
+
+5. Run tests:
+```bash
+clarinet test
+```
+
+## Usage
+### For Contract Owner
+#### 1. Register a New Notary
+```clarity
+(contract-call? .secure-doc-chain register-new-certified-notary 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+```
+
+#### 2. Revoke Notary Authorization
+```clarity
+(contract-call? .secure-doc-chain revoke-existing-notary-certification 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+```
+
+#### 3. Pause System Operations
+```clarity
+(contract-call? .secure-doc-chain pause-contract-system-operations)
+```
+
+#### 4. Resume System Operations
+```clarity
+(contract-call? .secure-doc-chain resume-contract-system-operations)
+```
+
+### For Notaries
+#### 1. Notarize a Document
+```clarity
+(contract-call? .secure-doc-chain notarize-new-document
+  0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
+  'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG
+  u"Legal Contract - Signed on 2024-01-15"
+  (some 0x3045022100...))
+```
+
+#### 2. Revoke a Document
+```clarity
+(contract-call? .secure-doc-chain revoke-notarized-document-certification
+  0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef)
+```
+
+### For Document Owners
+
+#### 1. Update Document Metadata
+```clarity
+(contract-call? .secure-doc-chain update-document-metadata
+  0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
+  u"Updated metadata - Amendment added")
+```
+
+### For Anyone (Read-Only)
+
+#### 1. Verify Document Authenticity
+```clarity
+(contract-call? .secure-doc-chain verify-single-document-authenticity
+  0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef)
+```
+
+#### 2. Check Document Ownership
+```clarity
+(contract-call? .secure-doc-chain verify-user-document-ownership
+  'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG
+  0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef)
+```
+
+#### 3. Get Notary Profile
+```clarity
+(contract-call? .secure-doc-chain get-notary-complete-profile
+  'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+```
+
+## Contract Functions
+### Public Functions (State-Changing)
+
+| Function | Access | Description |
+|----------|--------|-------------|
+| `register-new-certified-notary` | Owner only | Register a new authorized notary |
+| `revoke-existing-notary-certification` | Owner only | Revoke notary authorization |
+| `notarize-new-document` | Authorized notaries | Register a new document |
+| `revoke-notarized-document-certification` | Owner/Notary/Document owner | Revoke document certification |
+| `update-document-metadata` | Document owner only | Update document metadata |
+| `verify-single-document-authenticity` | Public | Verify a single document |
+| `verify-multiple-documents-authenticity` | Public | Verify multiple documents (max 10) |
+| `pause-contract-system-operations` | Owner only | Pause all contract operations |
+| `resume-contract-system-operations` | Owner only | Resume contract operations |
+| `update-contract-version-string` | Owner only | Update contract version |
+
+### Read-Only Functions
+
+| Function | Description |
+|----------|-------------|
+| `get-document-registry-record` | Retrieve complete document record |
+| `verify-user-document-ownership` | Check if user owns a document |
+| `get-notary-current-authorization-status` | Check notary authorization status |
+| `get-notary-complete-profile` | Get complete notary information |
+| `get-global-notarized-documents-total-count` | Get total documents count |
+| `get-global-certified-notaries-total-count` | Get total notaries count |
+| `verify-document-current-validity-status` | Check if document is revoked |
+| `get-contract-owner-principal-address` | Get contract owner address |
+| `get-document-notarization-timestamp` | Get document timestamp |
+| `get-contract-current-version-string` | Get contract version |
+| `get-contract-system-operational-status` | Check if system is operational |
+
+## Error Codes
+
+| Code | Constant | Description |
+|------|----------|-------------|
+| u100 | `ERROR-UNAUTHORIZED-ACCESS` | Caller lacks required permissions |
+| u101 | `ERROR-DOCUMENT-ALREADY-EXISTS` | Document hash already registered |
+| u102 | `ERROR-DOCUMENT-NOT-FOUND` | Document not found in registry |
+| u103 | `ERROR-INVALID-DOCUMENT-HASH` | Invalid document hash format |
+| u104 | `ERROR-DOCUMENT-ALREADY-NOTARIZED` | Document already notarized |
+| u105 | `ERROR-INVALID-DIGITAL-SIGNATURE` | Invalid signature format |
+| u106 | `ERROR-NOTARY-NOT-AUTHORIZED` | Notary not authorized |
+| u107 | `ERROR-CONTRACT-IS-PAUSED` | Contract operations paused |
+| u108 | `ERROR-DOCUMENT-IS-REVOKED` | Document has been revoked |
+
+## Security Considerations
+
+### Access Control
+
+1. **Owner Privileges**: Only the contract deployer can:
+   - Register/revoke notaries
+   - Pause/resume system operations
+   - Update contract version
+
+2. **Notary Privileges**: Authorized notaries can:
+   - Notarize new documents
+   - Revoke documents they certified
+
+3. **Owner Privileges**: Document owners can:
+   - Update document metadata
+   - Revoke their own documents
+
+### Best Practices
+
+- **Document Hashing**: Always use SHA-256 for document hashing before submission
+- **Metadata**: Keep metadata concise (256 character limit)
+- **Signatures**: Use 65-byte ECDSA signatures for cryptographic verification
+- **Hash Format**: Ensure document hashes are exactly 32 bytes
+- **Private Keys**: Never store private keys or sensitive data on-chain
+
+### Limitations
+
+- Contract owner cannot be registered as a notary
+- Contract owner cannot own notarized documents
+- Maximum 10 documents per batch verification
+- Metadata cannot exceed 256 UTF-8 characters
+- Once paused, no operations except resume are allowed
